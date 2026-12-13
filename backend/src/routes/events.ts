@@ -8,6 +8,7 @@ import {
   deleteEventHandler,
   listEventsHandler,
   getEventByIdHandler,
+  addSeatsHandler,
 } from "../controllers/event.controller.js";
 
 const eventsRouter = Router();
@@ -35,6 +36,13 @@ eventsRouter.delete(
   authenticate,
   authorizeRoles(Role.ADMIN),
   deleteEventHandler
+);
+
+eventsRouter.post(
+  "/:id/add-seats",
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  addSeatsHandler
 );
 
 export default eventsRouter;

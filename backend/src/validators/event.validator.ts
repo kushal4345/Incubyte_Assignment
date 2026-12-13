@@ -186,3 +186,19 @@ export function validateEventQuery(query: unknown): EventListFilter {
     upcoming,
   };
 }
+
+/**
+ * Validates and extracts the positive integer seat count for adding seats.
+ */
+export function validateAddSeatsInput(body: unknown): number {
+  if (!body || typeof body !== "object") {
+    throw new AppError(400, "Request body must be a JSON object");
+  }
+
+  const { seats } = body as Record<string, unknown>;
+  if (typeof seats !== "number" || !Number.isInteger(seats) || seats < 1) {
+    throw new AppError(400, "Seats must be a positive whole number");
+  }
+
+  return seats;
+}

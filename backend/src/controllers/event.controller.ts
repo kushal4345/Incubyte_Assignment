@@ -4,6 +4,7 @@ import {
   validateCreateEventInput,
   validateUpdateEventInput,
   validateEventQuery,
+  validateAddSeatsInput,
 } from "../validators/event.validator.js";
 import {
   createEvent,
@@ -11,6 +12,7 @@ import {
   deleteEvent,
   listEvents,
   getEventById,
+  addSeatsToEvent,
 } from "../services/event.service.js";
 
 /**
@@ -93,6 +95,24 @@ export async function getEventByIdHandler(
   try {
     const id = parseEventId(req.params.id);
     const event = await getEventById(id);
+    res.status(200).json({ event });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Handles POST /api/events/:id/add-seats requests (Admin only).
+ */
+export async function addSeatsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const id = parseEventId(req.params.id);
+    const seats = validateAddSeatsInput(req.body);
+    const event = await addSeatsToEvent(id, seats);
     res.status(200).json({ event });
   } catch (error) {
     next(error);

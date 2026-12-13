@@ -152,3 +152,30 @@ export async function getEventById(id: number): Promise<PublicEvent> {
 
   return event;
 }
+
+/**
+ * Atomically adds seats to an existing event without modifying existing bookings.
+ */
+export async function addSeatsToEvent(
+  id: number,
+  seats: number
+): Promise<PublicEvent> {
+  const existing = await prisma.event.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new AppError(404, "Event not found");
+  }
+
+  return prisma.event.update({
+    where: { id },
+    data: {
+      seatsAvailable: {
+        increment: seats,
+      },
+    },
+    select: PUBLIC_EVENT_SELECT,
+  });
+}
