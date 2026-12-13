@@ -5,5 +5,8 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["dotenv/config"],
     fileParallelism: false,
+    env: {
+      DATABASE_URL: "file:./test.db",
+    },
   },
 });

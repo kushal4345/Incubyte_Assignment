@@ -169,6 +169,28 @@ describe("Ticket Booking (POST /api/bookings & POST /api/events/:id/book)", () =
     expect(event?.seatsAvailable).toBe(4);
   });
 
+  it("handles a burst of 5 concurrent booking requests without overbooking", async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, (_, idx) =>
+        request(app)
+          .post("/api/bookings")
+          .set("Authorization", `Bearer ${idx % 2 === 0 ? userToken : secondUserToken}`)
+          .send({ eventId: upcomingEventId, tickets: 3 })
+      )
+    );
+
+    const createdCount = responses.filter((r) => r.status === 201).length;
+    const conflictCount = responses.filter((r) => r.status === 409).length;
+
+    expect(createdCount).toBe(3);
+    expect(conflictCount).toBe(2);
+
+    const event = await prisma.event.findUnique({
+      where: { id: upcomingEventId },
+    });
+    expect(event?.seatsAvailable).toBe(1);
+  });
+
   it("rejects invalid ticket quantities (0, negative, decimal, missing) with 400", async () => {
     for (const invalidTickets of [0, -2, 1.5, "2", undefined]) {
       const res = await request(app)

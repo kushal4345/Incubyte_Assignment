@@ -102,6 +102,34 @@ export function LoginPage() {
             Create one
           </Link>
         </p>
+
+        <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+          <p className="font-semibold text-slate-700">
+            Seeded Demo Accounts (run <code className="font-mono">npm run seed</code> in backend):
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("admin@eventpass.com");
+                setPassword("Admin123!");
+              }}
+              className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 font-medium text-indigo-700 hover:bg-indigo-50"
+            >
+              Use Admin (ADMIN)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("user@eventpass.com");
+                setPassword("User123!");
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Use Customer (USER)
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

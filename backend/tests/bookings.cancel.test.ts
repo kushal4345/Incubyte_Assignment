@@ -177,6 +177,25 @@ describe("Booking Cancellation (DELETE /api/bookings/:id & POST /api/bookings/:i
     expect(event?.seatsAvailable).toBe(50);
   });
 
+  it("prevents double seat restoration during concurrent cancellation requests", async () => {
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .delete(`/api/bookings/${aliceBookingId}`)
+        .set("Authorization", `Bearer ${aliceToken}`),
+      request(app)
+        .delete(`/api/bookings/${aliceBookingId}`)
+        .set("Authorization", `Bearer ${aliceToken}`),
+    ]);
+
+    const statuses = [res1.status, res2.status].sort();
+    expect(statuses).toEqual([200, 400]);
+
+    const event = await prisma.event.findUnique({
+      where: { id: upcomingEventId },
+    });
+    expect(event?.seatsAvailable).toBe(50);
+  });
+
   it("rejects cancelling a booking after the event has started with 400", async () => {
     const res = await request(app)
       .delete(`/api/bookings/${startedEventBookingId}`)
