@@ -6,9 +6,15 @@ import {
   createEventHandler,
   updateEventHandler,
   deleteEventHandler,
+  listEventsHandler,
+  getEventByIdHandler,
 } from "../controllers/event.controller.js";
 
 const eventsRouter = Router();
+
+eventsRouter.get("/", listEventsHandler);
+eventsRouter.get("/search", listEventsHandler);
+eventsRouter.get("/:id", getEventByIdHandler);
 
 eventsRouter.post(
   "/",

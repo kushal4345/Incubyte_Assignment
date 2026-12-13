@@ -1,10 +1,24 @@
-import { Event } from "@prisma/client";
+import { Event, Prisma } from "@prisma/client";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../errors/AppError.js";
 import {
   CreateEventInput,
   UpdateEventInput,
+  EventListFilter,
 } from "../validators/event.validator.js";
+
+export type PublicEvent = Omit<Event, "createdAt" | "updatedAt">;
+
+const PUBLIC_EVENT_SELECT = {
+  id: true,
+  eventCode: true,
+  name: true,
+  venue: true,
+  category: true,
+  dateTime: true,
+  ticketPrice: true,
+  seatsAvailable: true,
+} as const;
 
 /**
  * Creates a new event after verifying that its eventCode is unique.
@@ -74,4 +88,67 @@ export async function deleteEvent(id: number): Promise<void> {
       where: { id },
     });
   });
+}
+
+/**
+ * Lists and searches events with optional filters, returning only public fields.
+ */
+export async function listEvents(
+  filter: EventListFilter
+): Promise<PublicEvent[]> {
+  const where: Prisma.EventWhereInput = {};
+
+  if (filter.name) {
+    where.name = { contains: filter.name };
+  }
+  if (filter.venue) {
+    where.venue = { contains: filter.venue };
+  }
+  if (filter.category) {
+    where.category = { contains: filter.category };
+  }
+
+  const dateFilter: Prisma.DateTimeFilter = {};
+  if (filter.upcoming) {
+    const now = new Date();
+    dateFilter.gte =
+      filter.startDate && filter.startDate > now ? filter.startDate : now;
+  } else if (filter.startDate) {
+    dateFilter.gte = filter.startDate;
+  }
+  if (filter.endDate) {
+    dateFilter.lte = filter.endDate;
+  }
+  if (dateFilter.gte !== undefined || dateFilter.lte !== undefined) {
+    where.dateTime = dateFilter;
+  }
+
+  if (filter.minPrice !== undefined || filter.maxPrice !== undefined) {
+    where.ticketPrice = {
+      ...(filter.minPrice !== undefined ? { gte: filter.minPrice } : {}),
+      ...(filter.maxPrice !== undefined ? { lte: filter.maxPrice } : {}),
+    };
+  }
+
+  return prisma.event.findMany({
+    where,
+    select: PUBLIC_EVENT_SELECT,
+    orderBy: { dateTime: "asc" },
+  });
+}
+
+/**
+ * Retrieves public details for a single event by ID.
+ */
+export async function getEventById(id: number): Promise<PublicEvent> {
+  const event = await prisma.event.findUnique({
+    where: { id },
+    select: PUBLIC_EVENT_SELECT,
+  });
+
+  if (!event) {
+    throw new AppError(404, "Event not found");
+  }
+
+  return event;
 }

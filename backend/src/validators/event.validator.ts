@@ -12,6 +12,17 @@ export interface CreateEventInput {
 
 export type UpdateEventInput = Partial<CreateEventInput>;
 
+export interface EventListFilter {
+  name?: string;
+  venue?: string;
+  category?: string;
+  startDate?: Date;
+  endDate?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+  upcoming: boolean;
+}
+
 function requireNonEmptyString(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || value.trim().length === 0) {
     throw new AppError(400, `${fieldName} is required`);
@@ -122,4 +133,56 @@ export function validateUpdateEventInput(body: unknown): UpdateEventInput {
   }
 
   return updates;
+}
+
+function parseOptionalQueryString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function parseOptionalQueryDate(value: unknown, label: string): Date | undefined {
+  const raw = parseOptionalQueryString(value);
+  if (!raw) return undefined;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new AppError(400, `Invalid ${label} date`);
+  }
+  return parsed;
+}
+
+function parseOptionalQueryNumber(
+  value: unknown,
+  label: string
+): number | undefined {
+  const raw = parseOptionalQueryString(value);
+  if (!raw) return undefined;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0) {
+    throw new AppError(400, `${label} must be a non-negative number`);
+  }
+  return num;
+}
+
+/**
+ * Validates and normalizes query parameters for listing and searching events.
+ */
+export function validateEventQuery(query: unknown): EventListFilter {
+  const q = (query && typeof query === "object" ? query : {}) as Record<
+    string,
+    unknown
+  >;
+
+  const upcoming = q.upcoming === "false" ? false : true;
+
+  return {
+    name: parseOptionalQueryString(q.name),
+    venue: parseOptionalQueryString(q.venue),
+    category: parseOptionalQueryString(q.category),
+    startDate: parseOptionalQueryDate(q.startDate, "startDate"),
+    endDate: parseOptionalQueryDate(q.endDate, "endDate"),
+    minPrice: parseOptionalQueryNumber(q.minPrice, "minPrice"),
+    maxPrice: parseOptionalQueryNumber(q.maxPrice, "maxPrice"),
+    upcoming,
+  };
 }
