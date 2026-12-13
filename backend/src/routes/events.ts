@@ -10,6 +10,7 @@ import {
   getEventByIdHandler,
   addSeatsHandler,
 } from "../controllers/event.controller.js";
+import { bookEventHandler } from "../controllers/booking.controller.js";
 
 const eventsRouter = Router();
 
@@ -44,5 +45,7 @@ eventsRouter.post(
   authorizeRoles(Role.ADMIN),
   addSeatsHandler
 );
+
+eventsRouter.post("/:id/book", authenticate, bookEventHandler);
 
 export default eventsRouter;

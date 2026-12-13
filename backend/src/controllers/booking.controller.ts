@@ -1,0 +1,52 @@
+import { Request, Response, NextFunction } from "express";
+import { AppError } from "../errors/AppError.js";
+import { parseEventId } from "../validators/event.validator.js";
+import {
+  validateCreateBookingBody,
+  validateBookEventBody,
+} from "../validators/booking.validator.js";
+import { createBooking } from "../services/booking.service.js";
+
+function requireUserId(req: Request): number {
+  if (!req.user) {
+    throw new AppError(401, "Authentication required");
+  }
+  return req.user.id;
+}
+
+/**
+ * Handles POST /api/bookings requests.
+ */
+export async function createBookingHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = requireUserId(req);
+    const { eventId, tickets } = validateCreateBookingBody(req.body);
+    const booking = await createBooking(userId, eventId, tickets);
+    res.status(201).json({ booking });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Handles POST /api/events/:id/book requests.
+ */
+export async function bookEventHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = requireUserId(req);
+    const eventId = parseEventId(req.params.id);
+    const tickets = validateBookEventBody(req.body);
+    const booking = await createBooking(userId, eventId, tickets);
+    res.status(201).json({ booking });
+  } catch (error) {
+    next(error);
+  }
+}
