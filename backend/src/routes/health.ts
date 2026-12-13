@@ -1,10 +1,15 @@
 import { Router, Request, Response } from "express";
+import { checkDatabaseConnection } from "../lib/prisma.js";
 
 const healthRouter = Router();
 
-healthRouter.get("/", (_req: Request, res: Response) => {
-  res.status(200).json({
-    status: "ok",
+healthRouter.get("/", async (_req: Request, res: Response) => {
+  const dbConnected = await checkDatabaseConnection();
+  const statusCode = dbConnected ? 200 : 503;
+
+  res.status(statusCode).json({
+    status: dbConnected ? "ok" : "error",
+    database: dbConnected ? "connected" : "disconnected",
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
   });
