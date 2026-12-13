@@ -86,3 +86,63 @@ export async function getUserBookings(userId: number) {
     },
   });
 }
+
+/**
+ * Atomically cancels a confirmed booking owned by userId before the event starts
+ * and restores its booked seats to the event's seatsAvailable.
+ */
+export async function cancelBooking(
+  userId: number,
+  bookingId: number
+): Promise<Booking> {
+  return prisma.$transaction(async (tx) => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      include: { event: true },
+    });
+
+    if (!booking) {
+      throw new AppError(404, "Booking not found");
+    }
+
+    if (booking.userId !== userId) {
+      throw new AppError(403, "Forbidden: you can only cancel your own bookings");
+    }
+
+    if (booking.status === BookingStatus.CANCELLED) {
+      throw new AppError(400, "Booking is already cancelled");
+    }
+
+    if (booking.event.dateTime.getTime() <= Date.now()) {
+      throw new AppError(
+        400,
+        "Cannot cancel a booking after the event has started"
+      );
+    }
+
+    const updated = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        status: BookingStatus.CONFIRMED,
+      },
+      data: {
+        status: BookingStatus.CANCELLED,
+      },
+    });
+
+    if (updated.count === 0) {
+      throw new AppError(400, "Booking is already cancelled");
+    }
+
+    await tx.event.update({
+      where: { id: booking.eventId },
+      data: {
+        seatsAvailable: { increment: booking.tickets },
+      },
+    });
+
+    return tx.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+    });
+  });
+}

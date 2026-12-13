@@ -5,7 +5,11 @@ import {
   validateCreateBookingBody,
   validateBookEventBody,
 } from "../validators/booking.validator.js";
-import { createBooking, getUserBookings } from "../services/booking.service.js";
+import {
+  createBooking,
+  getUserBookings,
+  cancelBooking,
+} from "../services/booking.service.js";
 
 function requireUserId(req: Request): number {
   if (!req.user) {
@@ -63,6 +67,24 @@ export async function getMyBookingsHandler(
     const userId = requireUserId(req);
     const bookings = await getUserBookings(userId);
     res.status(200).json({ bookings });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Handles DELETE /api/bookings/:id and POST /api/bookings/:id/cancel requests.
+ */
+export async function cancelBookingHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = requireUserId(req);
+    const bookingId = parseEventId(req.params.id);
+    const booking = await cancelBooking(userId, bookingId);
+    res.status(200).json({ booking });
   } catch (error) {
     next(error);
   }
