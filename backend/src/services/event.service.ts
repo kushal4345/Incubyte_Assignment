@@ -52,3 +52,26 @@ export async function updateEvent(
     data: input,
   });
 }
+
+/**
+ * Deletes an event and all of its associated bookings atomically in a transaction
+ * so no orphaned booking records remain.
+ */
+export async function deleteEvent(id: number): Promise<void> {
+  const existing = await prisma.event.findUnique({
+    where: { id },
+  });
+
+  if (!existing) {
+    throw new AppError(404, "Event not found");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.booking.deleteMany({
+      where: { eventId: id },
+    });
+    await tx.event.delete({
+      where: { id },
+    });
+  });
+}

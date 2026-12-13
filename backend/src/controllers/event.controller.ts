@@ -4,7 +4,11 @@ import {
   validateCreateEventInput,
   validateUpdateEventInput,
 } from "../validators/event.validator.js";
-import { createEvent, updateEvent } from "../services/event.service.js";
+import {
+  createEvent,
+  updateEvent,
+  deleteEvent,
+} from "../services/event.service.js";
 
 /**
  * Handles POST /api/events requests (Admin only).
@@ -36,6 +40,23 @@ export async function updateEventHandler(
     const input = validateUpdateEventInput(req.body);
     const event = await updateEvent(id, input);
     res.status(200).json({ event });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Handles DELETE /api/events/:id requests (Admin only).
+ */
+export async function deleteEventHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const id = parseEventId(req.params.id);
+    await deleteEvent(id);
+    res.status(200).json({ message: "Event deleted successfully" });
   } catch (error) {
     next(error);
   }

@@ -5,6 +5,7 @@ import { authorizeRoles } from "../middleware/authorize.js";
 import {
   createEventHandler,
   updateEventHandler,
+  deleteEventHandler,
 } from "../controllers/event.controller.js";
 
 const eventsRouter = Router();
@@ -21,6 +22,13 @@ eventsRouter.put(
   authenticate,
   authorizeRoles(Role.ADMIN),
   updateEventHandler
+);
+
+eventsRouter.delete(
+  "/:id",
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  deleteEventHandler
 );
 
 export default eventsRouter;
