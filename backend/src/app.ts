@@ -1,6 +1,7 @@
 import express, { Application } from "express";
 import healthRouter from "./routes/health.js";
 import authRouter from "./routes/auth.js";
+import eventsRouter from "./routes/events.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 const app: Application = express();
@@ -9,6 +10,7 @@ app.use(express.json());
 
 app.use("/health", healthRouter);
 app.use("/api/auth", authRouter);
+app.use("/api/events", eventsRouter);
 
 app.use(errorHandler);
 
