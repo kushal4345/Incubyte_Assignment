@@ -5,7 +5,7 @@ import {
   validateCreateBookingBody,
   validateBookEventBody,
 } from "../validators/booking.validator.js";
-import { createBooking } from "../services/booking.service.js";
+import { createBooking, getUserBookings } from "../services/booking.service.js";
 
 function requireUserId(req: Request): number {
   if (!req.user) {
@@ -46,6 +46,23 @@ export async function bookEventHandler(
     const tickets = validateBookEventBody(req.body);
     const booking = await createBooking(userId, eventId, tickets);
     res.status(201).json({ booking });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Handles GET /api/bookings/my and GET /api/bookings/me requests.
+ */
+export async function getMyBookingsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = requireUserId(req);
+    const bookings = await getUserBookings(userId);
+    res.status(200).json({ bookings });
   } catch (error) {
     next(error);
   }

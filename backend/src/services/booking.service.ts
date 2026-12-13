@@ -54,3 +54,35 @@ export async function createBooking(
     });
   });
 }
+
+/**
+ * Retrieves all bookings belonging to the specified user, including public event details.
+ */
+export async function getUserBookings(userId: number) {
+  return prisma.booking.findMany({
+    where: { userId },
+    orderBy: { bookedAt: "desc" },
+    select: {
+      id: true,
+      userId: true,
+      eventId: true,
+      tickets: true,
+      unitPrice: true,
+      totalPrice: true,
+      status: true,
+      bookedAt: true,
+      event: {
+        select: {
+          id: true,
+          eventCode: true,
+          name: true,
+          venue: true,
+          category: true,
+          dateTime: true,
+          ticketPrice: true,
+          seatsAvailable: true,
+        },
+      },
+    },
+  });
+}
