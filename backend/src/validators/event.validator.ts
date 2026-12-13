@@ -10,11 +10,57 @@ export interface CreateEventInput {
   seatsAvailable: number;
 }
 
+export type UpdateEventInput = Partial<CreateEventInput>;
+
 function requireNonEmptyString(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || value.trim().length === 0) {
     throw new AppError(400, `${fieldName} is required`);
   }
   return value.trim();
+}
+
+function parseFutureDate(value: unknown): Date {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new AppError(400, "Event date and time is required");
+  }
+
+  const dateTime = new Date(value);
+  if (Number.isNaN(dateTime.getTime())) {
+    throw new AppError(400, "Event date and time must be a valid date");
+  }
+  if (dateTime.getTime() <= Date.now()) {
+    throw new AppError(400, "Event date and time must be in the future");
+  }
+
+  return dateTime;
+}
+
+function parseTicketPrice(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new AppError(400, "Ticket price must be a non-negative number");
+  }
+  return value;
+}
+
+function parseSeatsAvailable(value: unknown, minSeats: number): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < minSeats) {
+    throw new AppError(
+      400,
+      `Seats available must be a whole number of at least ${minSeats}`
+    );
+  }
+  return value;
+}
+
+/**
+ * Parses and validates a positive integer route ID parameter.
+ */
+export function parseEventId(rawId: unknown): number {
+  const id = Number(rawId);
+  if (typeof rawId !== "string" || !Number.isInteger(id) || id <= 0) {
+    throw new AppError(400, "Invalid event ID");
+  }
+  return id;
 }
 
 /**
@@ -27,49 +73,53 @@ export function validateCreateEventInput(body: unknown): CreateEventInput {
 
   const data = body as Record<string, unknown>;
 
-  const eventCode = requireNonEmptyString(data.eventCode, "Event code");
-  const name = requireNonEmptyString(data.name, "Event name");
-  const venue = requireNonEmptyString(data.venue, "Venue");
-  const category = requireNonEmptyString(data.category, "Category");
-
-  if (typeof data.dateTime !== "string" || data.dateTime.trim().length === 0) {
-    throw new AppError(400, "Event date and time is required");
-  }
-
-  const dateTime = new Date(data.dateTime);
-  if (Number.isNaN(dateTime.getTime())) {
-    throw new AppError(400, "Event date and time must be a valid date");
-  }
-  if (dateTime.getTime() <= Date.now()) {
-    throw new AppError(400, "Event date and time must be in the future");
-  }
-
-  if (
-    typeof data.ticketPrice !== "number" ||
-    !Number.isFinite(data.ticketPrice) ||
-    data.ticketPrice < 0
-  ) {
-    throw new AppError(400, "Ticket price must be a non-negative number");
-  }
-
-  if (
-    typeof data.seatsAvailable !== "number" ||
-    !Number.isInteger(data.seatsAvailable) ||
-    data.seatsAvailable < 1
-  ) {
-    throw new AppError(
-      400,
-      "Seats available must be a whole number of at least 1"
-    );
-  }
-
   return {
-    eventCode,
-    name,
-    venue,
-    category,
-    dateTime,
-    ticketPrice: data.ticketPrice,
-    seatsAvailable: data.seatsAvailable,
+    eventCode: requireNonEmptyString(data.eventCode, "Event code"),
+    name: requireNonEmptyString(data.name, "Event name"),
+    venue: requireNonEmptyString(data.venue, "Venue"),
+    category: requireNonEmptyString(data.category, "Category"),
+    dateTime: parseFutureDate(data.dateTime),
+    ticketPrice: parseTicketPrice(data.ticketPrice),
+    seatsAvailable: parseSeatsAvailable(data.seatsAvailable, 1),
   };
+}
+
+/**
+ * Validates and normalizes partial or full input for updating an existing event.
+ */
+export function validateUpdateEventInput(body: unknown): UpdateEventInput {
+  if (!body || typeof body !== "object") {
+    throw new AppError(400, "Request body must be a JSON object");
+  }
+
+  const data = body as Record<string, unknown>;
+  const updates: UpdateEventInput = {};
+
+  if (data.eventCode !== undefined) {
+    updates.eventCode = requireNonEmptyString(data.eventCode, "Event code");
+  }
+  if (data.name !== undefined) {
+    updates.name = requireNonEmptyString(data.name, "Event name");
+  }
+  if (data.venue !== undefined) {
+    updates.venue = requireNonEmptyString(data.venue, "Venue");
+  }
+  if (data.category !== undefined) {
+    updates.category = requireNonEmptyString(data.category, "Category");
+  }
+  if (data.dateTime !== undefined) {
+    updates.dateTime = parseFutureDate(data.dateTime);
+  }
+  if (data.ticketPrice !== undefined) {
+    updates.ticketPrice = parseTicketPrice(data.ticketPrice);
+  }
+  if (data.seatsAvailable !== undefined) {
+    updates.seatsAvailable = parseSeatsAvailable(data.seatsAvailable, 0);
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new AppError(400, "At least one field must be provided to update");
+  }
+
+  return updates;
 }
